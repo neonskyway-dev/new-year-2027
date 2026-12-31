@@ -21,13 +21,15 @@ const check = (name, ok, detail = '') => {
   results.push({ name, ok: !!ok, detail });
   console.log(`${ok ? '  ✓' : '  ✗'} ${name}${detail ? `  … ${detail}` : ''}`);
 };
+/** その人の名前で始まる URL */
+const gift = (name) => `${BASE}#to=${Buffer.from(name).toString('base64url')}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let browser;
 const problems = [];
 
 /** iPhone 相当の画面を開く。出力される音を測れるように、最終出力の手前へ計測器をはさむ */
-async function open({ width = 393, height = 852, dpr = 1, ua = IPHONE, init, slow, permissions } = {}) {
+async function open({ width = 393, height = 852, dpr = 1, ua = IPHONE, init, slow, permissions, to } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, isMobile: true, hasTouch: true, locale: 'ja-JP', userAgent: ua, permissions });
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
@@ -63,7 +65,7 @@ async function open({ width = 393, height = 852, dpr = 1, ua = IPHONE, init, slo
     await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: slow.latency, downloadThroughput: slow.down / 8, uploadThroughput: slow.down / 16 });
   }
   const started = Date.now();
-  await page.goto(BASE, { waitUntil: 'commit' });
+  await page.goto(to === undefined ? BASE : gift(to), { waitUntil: 'commit' });
   return { context, page, started };
 }
 
@@ -156,7 +158,7 @@ const suites = {
     await page.locator('.opening button:enabled').waitFor();
     check('9. 再読み込みすると最初から始まる', await page.getByText('あなたに、特別な贈り物が届いています。').isVisible());
     const kept = await page.evaluate(() => ({ url: location.href, local: localStorage.length, session: sessionStorage.length, cookie: document.cookie }));
-    check('9. 名前を URL にも端末にも残さない', kept.url === BASE && !kept.local && !kept.session && !kept.cookie, JSON.stringify(kept));
+    check('9. 入力した名前を、開いている URL にも端末にも残さない', kept.url === BASE && !kept.local && !kept.session && !kept.cookie, JSON.stringify(kept));
     await context.close();
   },
 
@@ -232,14 +234,14 @@ const suites = {
     check('6. 音楽が全編で鳴っている', Object.values(levels).every((v) => v > 0.004), Object.entries(levels).map(([k, v]) => `${k} ${v.toFixed(3)}`).join(' / '));
     check('6. 名前の場面で最も盛り上がる', levels.name === Math.max(...Object.values(levels)));
     await sleep(1500);
-    check('5. 26–30秒 HAPPY NEW YEAR / 2027 と誘いの言葉', (await page.locator('.happy').isVisible()) && (await page.getByText('この贈り物を届けませんか？').isVisible()));
-    for (const label of ['LINEで贈る', 'URLをコピー', 'その他の方法で共有', 'もう一度見る', '別の名前で贈る']) {
+    check('5. 26–30秒 HAPPY NEW YEAR / 2027 と贈り物の完成', (await page.locator('.happy').isVisible()) && (await page.getByText('翔太さんへの').isVisible()));
+    for (const label of ['LINEで贈る', 'URLをコピー', 'その他の方法で共有', 'もう一度見る', '別の人に贈る']) {
       const box = await page.getByText(label, { exact: true }).locator('xpath=ancestor-or-self::*[self::a or self::button]').boundingBox();
       check(`8. 「${label}」が押せる大きさで見えている`, box && box.height >= 43.5 && box.y >= 0 && box.y + box.height <= 852, box && `高さ ${Math.round(box.height)}px`);
     }
     await page.screenshot({ path: `${shots}/8-share.png` });
     // ---- 見終えたあと
-    await page.getByRole('button', { name: '別の名前で贈る' }).click();
+    await page.getByRole('button', { name: '別の人に贈る' }).click();
     await page.locator('input[name=recipient]').waitFor();
     check('9. 続けて別の名前を入れられる（前の名前は残らない）', (await page.locator('input[name=recipient]').inputValue()) === '');
     await context.close();
@@ -252,7 +254,7 @@ const suites = {
       await play(o.page, 'さくら');
       return o;
     };
-    const message = ['あけましておめでとう！', 'あなたにも特別な新年の贈り物を用意しました。', 'ここから開いてみてね！', BASE].join('\n');
+    const message = ['あけましておめでとう！', 'あなたにも特別な新年の贈り物を用意しました。', 'ここから開いてみてね！', gift('さくら')].join('\n');
     const withShare = run(() => {
       window.__shared = [];
       navigator.share = async (d) => { window.__shared.push(d); };
@@ -266,14 +268,67 @@ const suites = {
     await Promise.all([a, b].map((o) => o.page.locator('.phase-end').waitFor({ state: 'attached', timeout: 60000 })));
     const href = await a.page.getByRole('link', { name: 'LINEで贈る' }).getAttribute('href');
     check('8. LINE: 送る相手を本人が選ぶ画面へ、本文とURLを渡す', href === `https://line.me/R/share?text=${encodeURIComponent(message)}`);
-    check('8. 共有内容に名前が含まれない', !decodeURIComponent(href).includes('さくら'));
+    check('8. 名前は URL の # より後ろにだけ入る（サーバーに送られない）', !decodeURIComponent(href).split('#')[0].includes('さくら'));
     await a.page.getByRole('button', { name: 'URLをコピー' }).click();
-    check('8. URL をコピーできる', (await a.page.evaluate(() => navigator.clipboard.readText())) === BASE && (await a.page.getByText('URLをコピーしました').isVisible()));
+    check('8. URL をコピーできる', (await a.page.evaluate(() => navigator.clipboard.readText())) === gift('さくら') && (await a.page.getByText('URLをコピーしました').isVisible()));
     await a.page.getByRole('button', { name: 'その他の方法で共有' }).click();
     check('8. 端末の共有メニューに本文とURLを渡す', (await a.page.evaluate(() => JSON.stringify(window.__shared))) === JSON.stringify([{ text: message }]));
     await b.page.getByRole('button', { name: 'その他の方法で共有' }).click();
     check('8. 共有メニューのない環境では本文とURLをコピーする', (await b.page.evaluate(() => window.__copied)) === message && (await b.page.getByText('メッセージとURLをコピーしました').isVisible()));
     await Promise.all([a.context.close(), b.context.close()]);
+  },
+
+  /** 受け取った人の体験: 自分の名前で始まり、見終えてから次の人へ贈る */
+  async gift() {
+    const whole = async () => {
+      const { context, page } = await open({ to: '翔太', height: 659 });
+      await page.locator('.opening button:enabled').waitFor();
+      check('贈り物: 開いた瞬間に受け取った人の名前が出る', await page.getByText('翔太さんに、').isVisible());
+      await sleep(1200);
+      await page.screenshot({ path: `${shots}/g1-opening.png` });
+      await page.locator('.opening button').click();
+      await page.locator('.phase-film').waitFor({ state: 'attached' });
+      const begun = Date.now();
+      check('贈り物: 名前を聞かずに映像が始まる', !(await page.locator('input[name=recipient]').count()));
+      await sleep(16500);
+      check('贈り物: 映像にその人の名前が出る', (await page.locator('.film-text [role=status]').textContent()) === '翔太さんへ' && (await picture(page, { x: 90, y: 60, width: 213, height: 540 })).gold > 0.05);
+      check('贈り物: 音楽が鳴っている', (await page.evaluate(() => window.__level())) > 0.004);
+      await sleep(Math.max(0, begun + 32500 - Date.now()));
+      check('贈り物: 見終えてから、次の人へ誘う', (await page.getByRole('button', { name: '大切な人に贈る' }).isVisible()) && !(await page.getByText('LINEで贈る').count()));
+      await page.screenshot({ path: `${shots}/g2-invite.png` });
+      await page.getByRole('button', { name: '大切な人に贈る' }).click();
+      await page.locator('input[name=recipient]').fill('美咲');
+      await sleep(1800);
+      await page.screenshot({ path: `${shots}/g3-name.png` });
+      await page.getByRole('button', { name: '贈り物を用意する' }).click();
+      const link = page.getByRole('link', { name: 'LINEで贈る' });
+      await link.waitFor();
+      await sleep(2200);
+      await page.screenshot({ path: `${shots}/g4-share.png` });
+      const text = new URL(await link.getAttribute('href')).searchParams.get('text');
+      check('贈り物: 次の人の名前の URL ができる（自分の名前は渡らない）', text.endsWith(gift('美咲')) && (await page.getByText('美咲さんへの').isVisible()), text.split('\n').pop());
+      await page.goto('about:blank');
+      await page.goto(text.split('\n').pop());
+      await page.locator('.opening button:enabled').waitFor();
+      check('贈り物: その URL を開くと、次の人の名前で始まる', await page.getByText('美咲さんに、').isVisible());
+      await context.close();
+    };
+    const edge = async (to, width, height, label, text) => {
+      const { context, page } = await open({ to, width, height });
+      await page.locator('.opening button:enabled').waitFor({ timeout: 40000 });
+      await sleep(1300);
+      const bad = await page.evaluate(() => [...document.querySelectorAll('.opening p, .opening .to, .opening button')].filter((e) => { const b = e.getBoundingClientRect(); return b.left < -1 || b.right > innerWidth + 1 || b.bottom > innerHeight + 1 || (e.tagName !== 'BUTTON' && e.scrollWidth > e.clientWidth + 2); }).map((e) => `${e.className}:${JSON.stringify(e.getBoundingClientRect())}:${e.scrollWidth}/${e.clientWidth}`));
+      await page.screenshot({ path: `${shots}/g-${width}x${height}.png` });
+      check(`贈り物: ${label}`, !bad.length && (await page.locator('.opening-foot p').textContent()).startsWith(text), bad.join(' '));
+      await context.close();
+    };
+    const broken = async () => {
+      const { context, page } = await open({ to: '' });
+      await toName(page);
+      check('贈り物: 名前が読めない URL では、名前の入力から始まる', true);
+      await context.close();
+    };
+    await Promise.all([whole(), broken(), edge('長谷川小太郎之助衛門ひかりのみこと', 320, 454, '長い名前でも小さな画面に収まる', '長谷川小太郎'), edge('WWWWWWWWWWWWWWWWWWWW', 667, 331, '長い英字の名前でも横向きに収まる', 'WWWW')]);
   },
 
   /** 4, 10: いろいろな大きさの画面 */
@@ -326,8 +381,10 @@ const suites = {
     await page.locator('form button:enabled').click();
     await page.locator('.phase-film').waitFor({ state: 'attached', timeout: 40000 });
     check('遅い回線: 再生を押してから始まるまで', (Date.now() - pressed) / 1000 < 11, `${((Date.now() - pressed) / 1000).toFixed(1)} 秒`);
-    await sleep(8000);
-    check('遅い回線: 富士山も間に合っている', await fujiVisible(page));
+    await sleep(8700); // 日の出の強い光が引いて、山肌が見える頃
+    const peak = await picture(page, { x: 165, y: 385, width: 65, height: 55 });
+    await page.screenshot({ path: `${shots}/slow-dawn.png` });
+    check('遅い回線: 富士山も間に合っている', peak.mean < 125, `山肌の明るさ ${peak.mean.toFixed(0)}`);
     check('遅い回線: 音楽が合流している', (await page.evaluate(() => window.__level())) > 0.004);
     await context.close();
   },

@@ -212,6 +212,17 @@ export class Director {
     void this.keepAwake();
   }
 
+  /** 映像を流さず、結びの景色へ（名前を入れて贈り物を用意したとき） */
+  showCard() {
+    this.film = MUSIC_END + 0.5;
+    this.stalled = 0;
+    this.audioClock = false;
+    this.ended = true;
+    this.returned = true;
+    this.pace.settle();
+    this.sound.startAmbient();
+  }
+
   /** 二度目以降の「最後の場面へ」 */
   skipToEnd() {
     if (this.film === null || this.film >= CUE.finale) return;

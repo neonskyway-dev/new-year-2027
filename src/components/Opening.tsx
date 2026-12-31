@@ -2,12 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { COPY } from '../copy';
 import type { Director } from '../film/director';
 import { TITLE_AT } from '../gl/stage';
-import { reveal, useTitleRect } from './motion';
+import { fit, reveal, useTitleRect } from './motion';
 import { Letters } from './Letters';
+import { called, type Addressee } from '../lib/name';
 
 const AT = { lead: 0.7, label: TITLE_AT + 0.6, message: TITLE_AT + 1.05, button: TITLE_AT + 1.3 };
 
-export function Opening({ director, onOpen }: { director: Director; onOpen: () => void }) {
+export function Opening({ director, to, onOpen }: { director: Director; to: Addressee | null; onOpen: () => void }) {
   const lead = useRef<HTMLParagraphElement>(null);
   const label = useRef<HTMLParagraphElement>(null);
   const year = useRef<HTMLParagraphElement>(null);
@@ -42,7 +43,9 @@ export function Opening({ director, onOpen }: { director: Director; onOpen: () =
         </h1>
       </div>
       <div className="opening-foot">
-        <p className={`arrive${stage >= 3 ? ' is-on' : ''}`}>{COPY.opening.message}</p>
+        <p className={`arrive${stage >= 3 ? ' is-on' : ''}`}>
+          {to ? <><b className="to" style={fit(called(to))}>{COPY.opening.to(called(to))}</b>{COPY.opening.arrived}</> : COPY.opening.message}
+        </p>
         <button type="button" className={`btn btn-gold arrive${stage >= 4 ? ' is-on' : ''}`} onClick={onOpen} disabled={stage < 4}>
           <span>{COPY.opening.button}</span>
         </button>

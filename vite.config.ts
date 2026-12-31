@@ -2,7 +2,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
 const TITLE = 'NEW YEAR 2027 — あなたに、特別な贈り物が届いています。';
-const DESCRIPTION = '新しい一年の始まりに、あなたへ贈る特別なメッセージ。お名前を入れると、あなただけの30秒の映像が始まります。';
+const DESCRIPTION = '新しい一年の始まりに、あなたへ贈る特別なメッセージ。開くと、あなただけの30秒の映像が始まります。';
 
 /**
  * LINE や SNS に貼ったときの見え方（OGP）を index.html に入れる。

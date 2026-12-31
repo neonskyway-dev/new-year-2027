@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+import { graphemes } from '../lib/name';
 import { useEffect, type RefObject } from 'react';
 import type { Director } from '../film/director';
 
@@ -49,4 +51,9 @@ export function useTitleRect(ref: RefObject<HTMLElement | null>, director: Direc
       window.removeEventListener('resize', place);
     };
   }, [ref, director]);
+}
+
+/** 長い名前でも一行に収まるよう、文字数を CSS に渡す */
+export function fit(text: string): CSSProperties {
+  return { '--n': graphemes(text).length + 2 } as CSSProperties;
 }

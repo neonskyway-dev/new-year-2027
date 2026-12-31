@@ -1,4 +1,4 @@
-// 宛名のあつかい。保存も送信もせず、この端末の画面に描くためだけに使う。
+// 宛名のあつかい。画面に描くことと、贈る URL に添えることだけに使う。
 
 /** 入力できる長さ（見た目の文字数） */
 export const NAME_LIMIT = 20;
@@ -76,6 +76,11 @@ export function addressee(raw: string): Addressee {
   }
   if (PLAIN.test(name) || HOUSE.test(name)) return { name, suffix: 'へ' };
   return { name, suffix: 'さんへ' };
+}
+
+/** 「翔太さん」「ママ」のように、文の中で呼ぶときの形 */
+export function called(a: Addressee): string {
+  return a.name + a.suffix.replace(/へ$/, '');
 }
 
 /** 縦書きで美しく組めるのは、仮名と漢字だけの名前 */

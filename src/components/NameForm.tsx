@@ -30,7 +30,8 @@ function useVisibleArea() {
   }, []);
 }
 
-export function NameForm({ busy, onSubmit }: { busy: boolean; onSubmit: (name: string) => void }) {
+/** making: すでに映像を見た人が、次の人への贈り物を用意するとき */
+export function NameForm({ busy, making, onSubmit }: { busy: boolean; making: boolean; onSubmit: (name: string) => void }) {
   const [value, setValue] = useState('');
   const [full, setFull] = useState(false);
   const composing = useRef(false);
@@ -99,11 +100,11 @@ export function NameForm({ busy, onSubmit }: { busy: boolean; onSubmit: (name: s
           {full ? COPY.name.limit(NAME_LIMIT) : name ? COPY.name.preview(who.name + who.suffix) : COPY.name.hint}
         </p>
         <button type="submit" className="btn btn-gold" disabled={!name || busy}>
-          <span>{COPY.name.button}</span>
+          <span>{making ? COPY.name.make : COPY.name.button}</span>
         </button>
         <p className="note">{COPY.name.note}</p>
       </form>
-      <p className="preparing" role="status">{busy ? COPY.name.preparing : ''}</p>
+      <p className="preparing" role="status">{busy ? (making ? COPY.name.wrapping : COPY.name.preparing) : ''}</p>
     </section>
   );
 }

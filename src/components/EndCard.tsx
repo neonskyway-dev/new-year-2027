@@ -2,27 +2,41 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { COPY } from '../copy';
 import type { Director } from '../film/director';
 import { CUE } from '../film/timeline';
-import { copy, isMobile, lineHref, shareAnywhere, shareUrl } from '../lib/share';
-import { reveal, useTitleRect } from './motion';
+import { copy, isMobile, giftUrl, lineHref, shareAnywhere, shareUrl } from '../lib/share';
+import { called, type Addressee } from '../lib/name';
+import { fit, reveal, useTitleRect } from './motion';
 import { Letters } from './Letters';
 
 const AT = { mount: CUE.finale - 0.5, happy: 26.3, invite: 28.55, actions: CUE.card };
 
-export function EndCard({ director, onAgain, onAnother }: { director: Director; onAgain: () => void; onAnother: () => void }) {
+/** typed: 入力されたままの名前。敬称の付け方は、開いた側で同じように決まる */
+export type Gift = Addressee & { typed: string };
+
+interface Props {
+  director: Director;
+  /** 贈る相手。まだ決めていなければ null（届いた映像を見終えた人） */
+  gift: Gift | null;
+  /** 贈る相手の映像を、もう見たか */
+  seen: boolean;
+  onAgain: () => void;
+  onGive: () => void;
+}
+
+export function EndCard({ director, ...rest }: Props) {
   const [stage, setStage] = useState(0);
   useEffect(
     () => director.subscribeFilm((t) => setStage(t >= AT.actions ? 4 : t >= AT.invite ? 3 : t >= AT.happy ? 2 : t >= AT.mount ? 1 : 0)),
     [director],
   );
-  return stage === 0 ? null : <Card stage={stage} director={director} onAgain={onAgain} onAnother={onAnother} />;
+  return stage === 0 ? null : <Card stage={stage} director={director} {...rest} />;
 }
 
-function Card({ stage, director, onAgain, onAnother }: { stage: number; director: Director; onAgain: () => void; onAnother: () => void }) {
+function Card({ stage, director, gift, seen, onAgain, onGive }: Props & { stage: number }) {
   const happy = useRef<HTMLParagraphElement>(null);
   const year = useRef<HTMLParagraphElement>(null);
   const [toast, setToast] = useState('');
   const [manual, setManual] = useState(false);
-  const url = useMemo(() => shareUrl(), []);
+  const url = useMemo(() => (gift ? giftUrl(shareUrl(), gift.typed) : ''), [gift]);
   const mobile = useMemo(() => isMobile(), []);
   const ready = stage >= 4;
   useTitleRect(year, director);
@@ -63,9 +77,10 @@ function Card({ stage, director, onAgain, onAnother }: { stage: number; director
       </div>
       <div className="end-body">
         <p className={`invite arrive${stage >= 3 ? ' is-on' : ''}`}>
-          {COPY.end.invite.map((line) => <span key={line}>{line}</span>)}
+          {(gift ? COPY.end.made(called(gift)) : COPY.end.invite).map((line) => <span key={line} style={fit(line)}>{line}</span>)}
         </p>
         <div className={`actions arrive${ready ? ' is-on' : ''}`} inert={!ready}>
+          {gift ? <>
           <a className="btn btn-gold" href={lineHref(url, mobile)} {...(mobile ? {} : { target: '_blank' })} rel="noopener noreferrer">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c-5.2 0-9.4 3.4-9.4 7.6 0 3.8 3.4 6.9 7.9 7.5.3.1.7.2.8.5.1.3.1.7 0 1l-.1.8c0 .3-.2 1 .9.5s5.8-3.4 7.9-5.9c1.5-1.6 2.1-3 2.1-4.4C22.1 6.600 17.500 3.200 12 3.200z" /></svg>
             <span>{COPY.end.line}</span>
@@ -79,10 +94,13 @@ function Card({ stage, director, onAgain, onAnother }: { stage: number; director
             <span>{COPY.end.share}</span>
           </button>
           {manual && <input className="manual-url" readOnly value={url} aria-label="URL" onFocus={(e) => e.currentTarget.select()} />}
+          </> : (
+            <button type="button" className="btn btn-gold" onClick={onGive}><span>{COPY.end.give}</span></button>
+          )}
           <div className="again">
-            <button type="button" onClick={onAgain}>{COPY.end.again}</button>
-            <i aria-hidden="true" />
-            <button type="button" onClick={onAnother}>{COPY.end.another}</button>
+            <button type="button" onClick={onAgain}>{gift && !seen ? COPY.end.preview : COPY.end.again}</button>
+            {gift && <i aria-hidden="true" />}
+            {gift && <button type="button" onClick={onGive}>{COPY.end.another}</button>}
           </div>
         </div>
       </div>

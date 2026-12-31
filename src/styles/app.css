@@ -143,7 +143,9 @@ a { color: inherit; text-decoration: none; }
 .invite { font-weight: 600; font-size: clamp(15.5px, 4.5vw, 19px); line-height: 1.75; letter-spacing: .09em; text-shadow: 0 0 22px rgba(40, 8, 6, .9), 0 1px 4px rgba(20, 4, 4, .9); }
 .invite { position: relative; }
 .invite::before { content: ''; position: absolute; z-index: -1; inset: -22px -8%; background: radial-gradient(closest-side, rgba(16, 4, 5, .62), rgba(16, 4, 5, .34) 55%, transparent); }
-.invite span { display: block; }
+.invite span { display: block; font-size: min(1em, calc(var(--line) / var(--n) / 1.09)); white-space: nowrap; }
+.opening-foot .to { display: block; font-weight: 600; font-size: min(clamp(19px, 5.6vw, 25px), calc(var(--line) / var(--n) / 1.1)); letter-spacing: .1em; color: #f6e2b4; }
+.invite, .opening-foot { --line: min(84vw, 340px); }
 .actions { margin-top: 16px; display: grid; gap: 10px; }
 .again { display: flex; align-items: center; justify-content: center; gap: 4px; }
 .again button { min-height: 44px; padding: 0 14px; font-size: 13.5px; letter-spacing: .08em; color: rgba(251, 243, 230, .92); text-shadow: 0 1px 8px rgba(0, 0, 0, .9); }
@@ -220,6 +222,7 @@ a { color: inherit; text-decoration: none; }
   .btn { min-height: 46px; font-size: 15px; }
   .btn-line { min-height: 44px; font-size: 14px; }
   .invite { font-size: 14.5px; line-height: 1.6; }
+  .invite { --line: min(43vw, 370px); }
   .actions { margin-top: 8px; gap: 7px; }
   .again button { min-height: 40px; }
   .is-typing .naming { padding-top: 4px; padding-bottom: 4px; }
