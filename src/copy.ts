@@ -1,0 +1,47 @@
+// 画面に出る言葉はすべてここに集める（書体のサブセットもこのファイルから作る）。
+
+export const COPY = {
+  title: 'NEW YEAR 2027',
+  opening: {
+    lead: 'A NEW YEAR IS COMING.',
+    year: '2027',
+    label: 'NEW YEAR',
+    message: 'あなたに、特別な贈り物が届いています。',
+    button: '贈り物を開く',
+  },
+  name: {
+    heading: ['この贈り物を、', '誰に届けますか？'],
+    description: '大切な人のお名前を入力してください。',
+    label: 'お名前',
+    placeholder: '例：翔太',
+    preview: (text: string) => `映像には「${text}」と映ります`,
+    hint: 'ご自身のお名前でも、どうぞ。',
+    limit: (n: number) => `お名前は${n}文字までです`,
+    button: '特別な映像を再生する',
+    note: '音楽が流れます。お名前は保存も送信もされません。',
+    preparing: 'まもなく、始まります',
+  },
+  film: {
+    eve: ['一年の終わり。', 'そして、新しい始まり。'],
+    dawn: ['新しい一年が、', '始まります。'],
+    greeting: ['あけましておめでとうございます。'],
+    wish: ['2027年が、', 'あなたにとって', '笑顔と幸せに満ちた', '一年になりますように。'],
+    seal: '未',
+    skip: '最後の場面へ',
+    resume: 'タップして続ける',
+  },
+  end: {
+    happy: 'HAPPY NEW YEAR',
+    year: '2027',
+    invite: ['あなたの大切な人にも、', 'この贈り物を届けませんか？'],
+    line: 'LINEで贈る',
+    copy: 'URLをコピー',
+    share: 'その他の方法で共有',
+    again: 'もう一度見る',
+    another: '別の名前で贈る',
+    copied: 'URLをコピーしました',
+    copiedAll: 'メッセージとURLをコピーしました。お好きなアプリに貼り付けて贈れます',
+    copyFailed: 'コピーできませんでした。下のURLを長押ししてコピーしてください',
+  },
+  sound: { open: '音量を調整', volume: '音量', mute: '消音にする', unmute: '音を出す' },
+} as const;

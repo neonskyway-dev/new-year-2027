@@ -1,0 +1,30 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>stage</title><style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+import '/node_modules/@fontsource/shippori-mincho/800.css';
+import '/src/styles/fonts.css';
+import { Stage } from '/src/gl/stage.ts';
+import { addressee } from '/src/lib/name.ts';
+const c = document.getElementById('c');
+try {
+  const stage = new Stage(c);
+  while (!stage.openingReady()) await new Promise((r) => setTimeout(r, 30));
+  await stage.loadImages();
+  await document.fonts.load('400 80px "NY Latin"', '2027');
+  stage.buildTitle('2027');
+  window.stage = stage;
+  // mode: film:t | intro:t | name:t（名前画面へ移って t 秒）
+  window.shot = (w, h, mode, t, scale = 1) => {
+    stage.scale = scale; stage.resize(w, h);
+    const p = w / h < 1;
+    stage.setTitlePlace(mode === 'film' ? { x: 0, y: p ? 0.335 : 0.24, size: p ? 0.33 * w / h : 0.22 } : { x: 0, y: p ? 0.10 : 0.1, size: p ? 0.33 * w / h : 0.26 });
+    const a = performance.now();
+    stage.render(mode === 'film' ? { film: t, intro: 0, left: null } : mode === 'intro' ? { film: null, intro: t, left: null } : { film: null, intro: 8 + t, left: 8 });
+    const url = c.toDataURL('image/png');
+    return { url, ms: performance.now() - a, err: c.getContext('webgl2').getError() };
+  };
+  window.setName = async (n) => { const a = addressee(n); await document.fonts.load('800 80px "Shippori Mincho"', a.name + a.suffix); const x = performance.now(); stage.setName(a); return [a, performance.now() - x]; };
+  window.ready = true;
+} catch (e) { window.failed = String(e && e.stack || e); }
+</script></body></html>

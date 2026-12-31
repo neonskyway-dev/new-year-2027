@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>og</title>
+<link rel="stylesheet" href="/src/styles/fonts.css">
+<style>
+html,body{margin:0;background:#000}
+#card{position:relative;width:1200px;height:630px;overflow:hidden;color:#fbf3e6;text-align:center}
+#card.icon{width:720px;height:720px}
+#card.icon p{display:none}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+p{position:absolute;left:0;right:0;margin:0;white-space:nowrap}
+.lead{top:104px;font:400 25px 'NY Latin';letter-spacing:.34em;text-indent:.34em;color:#f1e2c6;text-shadow:0 0 18px rgba(230,170,90,.5)}
+.label{top:388px;font:400 36px 'NY Latin';letter-spacing:.72em;text-indent:.72em;color:#f3ddb0;text-shadow:0 0 20px rgba(230,160,80,.5)}
+.message{top:520px;font:600 31px 'NY Mincho';letter-spacing:.1em;text-shadow:0 1px 14px rgba(0,0,0,.9),0 0 3px rgba(0,0,0,.8)}
+</style></head>
+<body><div id="card"><canvas id="c"></canvas><p class="lead">A NEW YEAR IS COMING.</p><p class="label">NEW YEAR</p><p class="message">あなたに、特別な贈り物が届いています。</p></div>
+<script type="module">
+import { Stage } from '/src/gl/stage.ts';
+const c = document.getElementById('c');
+const stage = new Stage(c);
+while (!stage.openingReady()) await new Promise((r) => setTimeout(r, 30));
+await stage.loadImages();
+await Promise.all(['400 80px "NY Latin"', '600 31px "NY Mincho"'].map((f) => document.fonts.load(f, '2027あなたに、特別な贈り物が届いています。')));
+stage.buildTitle('2027');
+const scenes = {
+  og: () => { stage.resize(1200, 630); stage.setTitlePlace({ x: 0, y: 0.095, size: 0.42 }); stage.render({ film: null, intro: 5.05, left: null }); },
+  icon: () => { stage.resize(720, 720); stage.setTitlePlace(null); stage.render({ film: 7.35, intro: 0, left: null }); },
+};
+stage.scale = 1;
+let draw = scenes.og;
+const loop = () => { draw(); requestAnimationFrame(loop); };
+loop();
+window.show = (name) => {
+  draw = scenes[name];
+  if (name === 'icon') document.getElementById('card').className = 'icon';
+};
+window.ready = true;
+</script></body></html>
